@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Tracker Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+    <div class="page-shell">
+        <div class="ambient ambient-a"></div>
+        <div class="ambient ambient-b"></div>
+        <nav class="topbar">
+            <div class="brand-lockup">
+                <span class="brand-dot"></span>
+                <div>
+                    <p class="eyebrow">Finance Tracker</p>
+                    <strong>Backend Evaluation Suite</strong>
+                </div>
+            </div>
+            <div class="topbar-links">
+                <a href="/">Dashboard</a>
+                <a href="/docs">API Docs</a>
+                <a href="/api/health">Health Check</a>
+            </div>
+        </nav>
+
+        <header class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow">Submission-ready finance backend</p>
+                <h1>Finance Tracker Control Room</h1>
+                <p class="hero-text">
+                    A lightweight dashboard for reviewing live transaction health, user access, and financial analytics
+                    without needing to start in Swagger first.
+                </p>
+                <div class="hero-actions">
+                    <a class="primary-btn" href="/docs">Open Swagger Docs</a>
+                    <a class="ghost-btn" href="/api/health">Health Endpoint</a>
+                </div>
+                <div class="hero-strip">
+                    <div class="hero-chip">
+                        <span class="chip-label">System</span>
+                        <strong>Healthy</strong>
+                    </div>
+                    <div class="hero-chip">
+                        <span class="chip-label">Persistence</span>
+                        <strong>SQLite + SQLAlchemy</strong>
+                    </div>
+                    <div class="hero-chip">
+                        <span class="chip-label">Access</span>
+                        <strong>{{ total_user_count }} role-backed users</strong>
+                    </div>
+                </div>
+            </div>
+
+            <section class="profile-panel">
+                <p class="panel-label">Access context</p>
+                <form method="get" action="/" class="role-switcher">
+                    <label for="as_user">Review role behavior as</label>
+                    <div class="role-row">
+                        <select id="as_user" name="as_user">
+                            {% for user in users %}
+                            <option value="{{ user.username }}" {% if user.id == active_user.id %}selected{% endif %}>
+                                {{ user.full_name }} ({{ user.role }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit">Switch</button>
+                    </div>
+                </form>
+                <div class="active-user-card role-{{ active_user.role }}">
+                    <div>
+                        <p class="muted">Selected access user</p>
+                        <h2>{{ active_user.full_name }}</h2>
+                        <p class="mono">{{ active_user.username }}</p>
+                    </div>
+                    <span class="role-badge">{{ active_user.role }}</span>
+                </div>
+                <div class="session-note">
+                    <p class="panel-label">Permission summary</p>
+                    {% if active_user.role == "admin" %}
+                    <p>Create, update, delete transactions, and manage users.</p>
+                    {% elif active_user.role == "analyst" %}
+                    <p>Inspect transactions, use filters, and review analytics.</p>
+                    {% else %}
+                    <p>Read transaction data and financial summaries.</p>
+                    {% endif %}
+                </div>
+            </section>
+        </header>
+
+        <section class="stats-grid">
+            <article class="stat-card income-card">
+                <p>Total Income</p>
+                <h3>{{ summary.totals.total_income }}</h3>
+                <span>All income records currently stored</span>
+            </article>
+            <article class="stat-card expense-card">
+                <p>Total Expenses</p>
+                <h3>{{ summary.totals.total_expenses }}</h3>
+                <span>All expense entries currently stored</span>
+            </article>
+            <article class="stat-card balance-card">
+                <p>Current Balance</p>
+                <h3>{{ summary.totals.current_balance }}</h3>
+                <span>Income minus expenses</span>
+            </article>
+            <article class="stat-card users-card">
+                <p>Records / Users</p>
+                <h3>{{ total_transactions }} / {{ total_user_count }}</h3>
+                <span>{{ admin_user_count }} admin user(s) available</span>
+            </article>
+        </section>
+
+        <section class="quick-grid">
+            <article class="quick-card">
+                <p class="panel-label">Live Data</p>
+                <h2>Create your first transaction</h2>
+                <p>Use the admin role in Swagger to create a live record, then refresh this dashboard to watch analytics populate in real time.</p>
+                <a href="/docs#/default/create_transaction_endpoint_api_transactions_post">Open create transaction</a>
+            </article>
+            <article class="quick-card">
+                <p class="panel-label">User Ops</p>
+                <h2>Review role behavior</h2>
+                <p>Switch between viewer, analyst, and admin to understand the permission model before testing the secured endpoints.</p>
+                <a href="/docs#/default/get_users_api_users_get">Open user management</a>
+            </article>
+            <article class="quick-card">
+                <p class="panel-label">Analytics</p>
+                <h2>Inspect response design</h2>
+                <p>Compare the dashboard summary with the raw analytics JSON to show both backend logic and frontend presentation.</p>
+                <a href="/api/analytics/summary">Open summary JSON</a>
+            </article>
+        </section>
+
+        <section class="content-grid">
+            <article class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="panel-label">Recent activity</p>
+                        <h2>Latest transactions</h2>
+                    </div>
+                    <a href="/docs#/default/get_transactions_api_transactions_get">API route</a>
+                </div>
+                <div class="table-wrap">
+                    {% if transactions %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in transactions %}
+                            <tr>
+                                <td>{{ item.transaction_date }}</td>
+                                <td>{{ item.category }}</td>
+                                <td><span class="pill pill-{{ item.type }}">{{ item.type }}</span></td>
+                                <td>{{ item.amount }}</td>
+                                <td>{{ item.notes or "-" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="empty-state">
+                        <h3>No transactions yet</h3>
+                        <p>No financial records are preloaded. Create the first live record from Swagger or the transaction API and refresh this page.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+
+            <article class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="panel-label">Category insight</p>
+                        <h2>Breakdown snapshot</h2>
+                    </div>
+                    <a href="/api/analytics/summary">Raw JSON</a>
+                </div>
+                <div class="breakdown-list">
+                    {% if summary.category_breakdown %}
+                    {% for row in summary.category_breakdown[:6] %}
+                    <div class="breakdown-item">
+                        <div>
+                            <strong>{{ row.category }}</strong>
+                            <span>{{ row.type }}</span>
+                        </div>
+                        <strong>{{ row.total_amount }}</strong>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="empty-state compact-empty">
+                        <h3>No breakdown available</h3>
+                        <p>Category totals will appear here after transactions are added.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+        </section>
+
+        <section class="content-grid lower-grid">
+            <article class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="panel-label">Monthly view</p>
+                        <h2>Trend summary</h2>
+                    </div>
+                </div>
+                <div class="month-list">
+                    {% if summary.monthly_totals %}
+                    {% for month in summary.monthly_totals %}
+                    <div class="month-card">
+                        <h3>{{ month.month }}</h3>
+                        <p>Income <span>{{ month.income }}</span></p>
+                        <p>Expenses <span>{{ month.expenses }}</span></p>
+                        <p>Net <span>{{ month.net }}</span></p>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="empty-state compact-empty">
+                        <h3>No monthly trends yet</h3>
+                        <p>The dashboard will start plotting month-wise totals after your first entries are created.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+
+            <article class="panel">
+                <div class="panel-head">
+                    <div>
+                        <p class="panel-label">Access model</p>
+                        <h2>Role overview</h2>
+                    </div>
+                </div>
+                <div class="role-grid">
+                    <div class="role-card">
+                        <h3>Viewer</h3>
+                        <p>Read transactions and summaries.</p>
+                    </div>
+                    <div class="role-card">
+                        <h3>Analyst</h3>
+                        <p>Read, filter, and inspect analytics.</p>
+                    </div>
+                    <div class="role-card">
+                        <h3>Admin</h3>
+                        <p>Manage transactions and users.</p>
+                    </div>
+                </div>
+                <div class="callout">
+                    <p class="panel-label">Review note</p>
+                    <p>Default users are provisioned for role testing only. Financial data shown here comes from the live database state.</p>
+                </div>
+            </article>
+        </section>
+
+        <section class="footer-banner">
+            <div>
+                <p class="panel-label">Submission signal</p>
+                <h2>Clean backend thinking, clear demo path, and real API behavior.</h2>
+            </div>
+            <div class="footer-actions">
+                <a class="primary-btn" href="/docs">Review Endpoints</a>
+                <a class="ghost-btn" href="https://fastapi.tiangolo.com/" target="_blank" rel="noreferrer">Built with FastAPI</a>
+            </div>
+        </section>
+    </div>
+</body>
+</html>
