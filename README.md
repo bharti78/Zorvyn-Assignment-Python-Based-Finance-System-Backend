@@ -243,52 +243,53 @@ On startup the app creates `finance_tracker.db` and provisions default users onl
 
 If a local `finance_tracker.db` file already exists from an earlier run, previously created transactions may still be present. To test from a completely clean state, delete `finance_tracker.db` once and restart the server.
 
-## Railway Deployment
+## Vercel Deployment
 
-This project has been made suitable for Railway deployment.
+This project has been adjusted to work with Vercel.
 
-### Railway readiness
+### Vercel readiness
 
+- A Vercel-compatible FastAPI entrypoint is available at `app/app.py`
+- `vercel.json` is included
 - Local development uses SQLite by default
-- Deployment uses `DATABASE_URL` when provided
-- Railway PostgreSQL can be attached directly to the service
-- A `railway.json` file is included with the start command
-- The app listens on Railway's `PORT` environment variable
+- Cloud deployment uses `DATABASE_URL` when provided
+- PostgreSQL is recommended for deployed environments
 
-### Recommended production setup on Railway
+### Important note about persistence
+
+Vercel supports FastAPI, but SQLite should not be used as the deployed database for this project because Vercel's serverless environment is not suitable for persistent SQLite application data.
+
+Recommended setup:
+
+- local development: SQLite
+- Vercel deployment: external PostgreSQL
+
+### Recommended production setup on Vercel
 
 1. Push this project to GitHub
-2. Create a new Railway project
-3. Choose `Deploy from GitHub repo`
-4. Select this repository
-5. Add a `PostgreSQL` service inside the same Railway project
-6. Ensure the backend service receives Railway's `DATABASE_URL`
-7. Generate a public domain from the Railway networking/settings panel
-
-Railway PostgreSQL officially exposes `DATABASE_URL` and related connection variables, which this application now supports directly.
+2. Import the repository into Vercel
+3. Add a PostgreSQL integration or external hosted PostgreSQL database
+4. Ensure `DATABASE_URL` is available in the Vercel project environment variables
+5. Deploy the project
 
 Official references:
 
-- Railway FastAPI guide: https://docs.railway.com/guides/fastapi
-- Railway PostgreSQL guide: https://docs.railway.com/guides/postgresql
-- Railway start command docs: https://docs.railway.com/deployments/start-command
+- FastAPI on Vercel: https://vercel.com/docs/frameworks/backend/fastapi
+- Python runtime on Vercel: https://vercel.com/docs/functions/runtimes/python
+- Vercel Postgres: https://vercel.com/docs/postgres
 
 ### Required environment variables
 
-For Railway deployment, the key variable is:
+For Vercel deployment, the key variable is:
 
-- `DATABASE_URL` from the Railway PostgreSQL service
-
-Optional:
-
-- `PORT` is automatically provided by Railway
+- `DATABASE_URL` pointing to a PostgreSQL database
 
 ### Local vs deployed behavior
 
 - Local without `DATABASE_URL`: uses SQLite file `finance_tracker.db`
-- Railway with `DATABASE_URL`: uses PostgreSQL
+- Vercel with `DATABASE_URL`: uses PostgreSQL
 
-This allows simple local setup while still being deployment-ready.
+This keeps local setup simple while making the deployed app persistent and deployment-appropriate.
 
 ## How To Test In Swagger
 
@@ -401,7 +402,7 @@ Current coverage includes:
 - Transactions are global to the finance system rather than scoped to separate account owners.
 - Currency is not modeled explicitly; all values are assumed to belong to the same currency context.
 - Only default users are provisioned automatically. Transaction data is created manually through the API so the system starts without preloaded finance records.
-- For deployment, a managed PostgreSQL instance such as Railway PostgreSQL is preferred over SQLite.
+- For deployment, a managed PostgreSQL instance is preferred over SQLite.
 
 ## Tradeoffs
 
