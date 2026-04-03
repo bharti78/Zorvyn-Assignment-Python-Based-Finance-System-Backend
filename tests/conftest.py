@@ -7,6 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.api.dependencies import db_dependency
+from app.db import session as db_session_module
 from app.db.session import Base
 from app.main import create_app
 from app.seed import seed_data
@@ -30,6 +31,7 @@ def override_get_db() -> Generator:
 
 @pytest.fixture(autouse=True)
 def setup_database():
+    db_session_module._db_initialized = True
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
@@ -39,6 +41,7 @@ def setup_database():
         db.close()
     yield
     Base.metadata.drop_all(bind=engine)
+    db_session_module._db_initialized = False
 
 
 @pytest.fixture
